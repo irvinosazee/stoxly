@@ -16,7 +16,6 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "Stockly - Investment & Tracking Dashboard",
   description: "Track your stock portfolio and market trends",
-    generator: 'v0.app'
 }
 
 export default function RootLayout({
