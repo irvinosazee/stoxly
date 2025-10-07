@@ -17,15 +17,15 @@ export function MobileNav() {
   const pathname = usePathname()
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2 h-16 px-6 border-b border-border">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <TrendingUp className="w-5 h-5 text-primary-foreground" />
+    <div className="flex flex-col h-full bg-gray-950">
+      <div className="flex items-center gap-3 h-16 px-6 border-b border-gray-800">
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-lg">
+          <TrendingUp className="w-5 h-5 text-white" />
         </div>
-        <span className="text-xl font-semibold">Stockly</span>
+        <span className="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">Stoxly</span>
       </div>
 
-      <nav className="flex-1 px-4 py-6 space-y-1">
+      <nav className="flex-1 px-4 py-6 space-y-2">
         {navigation.map((item) => {
           const isActive = pathname === item.href
           return (
@@ -33,13 +33,13 @@ export function MobileNav() {
               key={item.name}
               href={item.href}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group",
                 isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg scale-105"
+                  : "text-gray-300 hover:bg-gray-800/50 hover:text-white hover:scale-102",
               )}
             >
-              <item.icon className="w-5 h-5" />
+              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-gray-400 group-hover:text-white")} />
               {item.name}
             </Link>
           )

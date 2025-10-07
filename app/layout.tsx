@@ -2,6 +2,7 @@ import type React from "react"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { Toaster } from "sonner"
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -25,9 +26,22 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
-      <body className="font-sans">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+      <body className="font-sans bg-gray-950 text-white min-h-screen">
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           {children}
+          <Toaster
+            position="top-right"
+            theme="dark"
+            className="toaster group"
+            toastOptions={{
+              classNames: {
+                toast: "group toast group-[.toaster]:bg-gray-900 group-[.toaster]:text-white group-[.toaster]:border-gray-800 group-[.toaster]:shadow-lg",
+                description: "group-[.toast]:text-gray-300",
+                actionButton: "group-[.toast]:bg-blue-600 group-[.toast]:text-white",
+                cancelButton: "group-[.toast]:bg-gray-700 group-[.toast]:text-gray-300",
+              },
+            }}
+          />
         </ThemeProvider>
       </body>
     </html>
