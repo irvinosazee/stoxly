@@ -1,38 +1,23 @@
 import { PrismaClient } from '@prisma/client'
+import { SAMPLE_INVESTMENTS } from '../lib/constants'
 
 const prisma = new PrismaClient()
 
 async function main() {
     console.log('Seeding database...')
 
-    // Create sample investments
-    const sampleInvestments = [
-        {
-            stockSymbol: 'AAPL',
-            stockName: 'Apple Inc.',
-            buyPrice: 150.50,
-            quantity: 10,
-        },
-        {
-            stockSymbol: 'MSFT',
-            stockName: 'Microsoft Corporation',
-            buyPrice: 380.25,
-            quantity: 5,
-        },
-        {
-            stockSymbol: 'GOOGL',
-            stockName: 'Alphabet Inc.',
-            buyPrice: 2750.80,
-            quantity: 2,
-        },
-    ]
+    // Clear existing investments
+    await prisma.investment.deleteMany({})
+    console.log('Cleared existing investments')
 
-    for (const investment of sampleInvestments) {
+    // Create sample investments using our constants
+    for (const investment of SAMPLE_INVESTMENTS) {
         await prisma.investment.create({
             data: investment,
         })
     }
 
+    console.log(`Created ${SAMPLE_INVESTMENTS.length} sample investments`)
     console.log('Database seeded successfully!')
 }
 
