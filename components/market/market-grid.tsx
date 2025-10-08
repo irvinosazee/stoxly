@@ -1,13 +1,23 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { trendingStocks } from "@/lib/mock-data"
-import { TrendingUp, TrendingDown, Plus } from "lucide-react"
+import { TrendingUp, TrendingDown, Plus, RefreshCw } from "lucide-react"
 import { StockDetailDialog } from "@/components/market/stock-detail-dialog"
 import { AddToPortfolioDialog } from "@/components/market/add-to-portfolio-dialog"
+
+interface MarketStock {
+  symbol: string
+  name: string
+  price: number
+  change: number
+  changePercent: number
+  volume?: string
+  marketCap?: string
+  sector: string
+}
 
 export function MarketGrid() {
   const [selectedStock, setSelectedStock] = useState<string | null>(null)
@@ -16,19 +26,124 @@ export function MarketGrid() {
     name: string
     price: number
   } | null>(null)
+  const [marketStocks, setMarketStocks] = useState<MarketStock[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  // Popular stocks with company info
+  const stocksList = [
+    { symbol: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology' },
+    { symbol: 'META', name: 'Meta Platforms Inc.', sector: 'Technology' },
+    { symbol: 'AMZN', name: 'Amazon.com Inc.', sector: 'Consumer Cyclical' },
+    { symbol: 'AMD', name: 'Advanced Micro Devices', sector: 'Technology' },
+    { symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology' },
+    { symbol: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology' },
+    { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'Technology' },
+    { symbol: 'TSLA', name: 'Tesla, Inc.', sector: 'Consumer Cyclical' },
+    { symbol: 'NFLX', name: 'Netflix Inc.', sector: 'Communication Services' },
+  ]
+
+  const loadMarketData = async (isRefresh: boolean = false) => {
+    try {
+      if (isRefresh) {
+        setIsRefreshing(true)
+      } else {
+        setIsLoading(true)
+      }
+
+      const symbols = stocksList.map(stock => stock.symbol).join(',')
+      console.log('Fetching market data for:', symbols)
+
+      const response = await fetch(`/api/stocks/quotes?symbols=${symbols}`, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' }
+      })
+
+      if (response.ok) {
+        const quotesData = await response.json()
+
+        const marketData: MarketStock[] = stocksList.map(stock => {
+          const quote = quotesData[stock.symbol]
+          return {
+            symbol: stock.symbol,
+            name: stock.name,
+            sector: stock.sector,
+            price: quote?.price || 100,
+            change: quote?.change || 1,
+            changePercent: quote?.changePercent || 1,
+            volume: '0',
+            marketCap: '0B',
+          }
+        })
+
+        setMarketStocks(marketData)
+        console.log('Market data loaded successfully')
+      } else {
+        console.warn('Failed to fetch market data')
+      }
+    } catch (error) {
+      console.error('Error fetching market data:', error)
+    } finally {
+      setIsLoading(false)
+      setIsRefreshing(false)
+    }
+  }
+
+  useEffect(() => {
+    loadMarketData()
+  }, [])
 
   const handlePortfolioAdded = () => {
     // Could add success feedback or refresh if needed
   }
 
+  const handleRefresh = () => {
+    loadMarketData(true)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-bold text-white">Popular Stocks</h2>
+          <div className="animate-pulse h-10 bg-gray-700 rounded w-24"></div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 9 }).map((_, index) => (
+            <Card key={index} className="bg-gray-900/50 border-gray-800">
+              <CardContent className="p-6 space-y-3">
+                <div className="animate-pulse h-6 bg-gray-700 rounded w-20"></div>
+                <div className="animate-pulse h-4 bg-gray-700 rounded w-32"></div>
+                <div className="animate-pulse h-8 bg-gray-700 rounded w-24"></div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <>
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-white">Popular Stocks</h2>
+        <Button
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          variant="outline"
+          size="sm"
+          className="border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white"
+        >
+          <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
+      </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {trendingStocks.map((stock) => {
+        {marketStocks.map((stock) => {
           const isPositive = stock.changePercent >= 0
 
           return (
-            <Card key={stock.id} className="hover:shadow-lg transition-shadow">
+            <Card key={stock.symbol} className="hover:shadow-lg transition-shadow bg-gray-900/50 border-gray-800 backdrop-blur-sm">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
                   <div>
@@ -76,7 +191,7 @@ export function MarketGrid() {
                 </Badge>
 
                 <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1" onClick={() => setSelectedStock(stock.id)}>
+                  <Button variant="outline" className="flex-1" onClick={() => setSelectedStock(stock.symbol)}>
                     View Details
                   </Button>
                   <Button
@@ -98,7 +213,7 @@ export function MarketGrid() {
       </div>
 
       <StockDetailDialog
-        stockId={selectedStock}
+        stockSymbol={selectedStock}
         open={!!selectedStock}
         onOpenChange={(open) => !open && setSelectedStock(null)}
       />

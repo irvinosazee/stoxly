@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader } from "@/components/app-header"
 import { PortfolioTable } from "@/components/portfolio/portfolio-table"
 import { PortfolioSummary } from "@/components/portfolio/portfolio-summary"
+import { DataSourceInfo } from "@/components/ui/data-source-info"
 
 export default function PortfolioPage() {
   const [currency, setCurrency] = useState<'USD' | 'NGN'>('USD')
@@ -21,6 +22,7 @@ export default function PortfolioPage() {
               <p className="text-gray-400 text-lg">Manage your stock holdings and track performance.</p>
             </div>
 
+            <DataSourceInfo />
             <PortfolioSummary currency={currency} onCurrencyChange={setCurrency} />
             <PortfolioTable currency={currency} />
           </div>

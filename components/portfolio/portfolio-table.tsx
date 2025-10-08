@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Trash2 } from "lucide-react"
+import { Trash2, RefreshCw } from "lucide-react"
+import { toast } from "sonner"
+import { DeleteConfirmationPopover } from "./delete-confirmation-popover"
 interface Investment {
   id: number
   stockSymbol: string
@@ -30,6 +32,8 @@ interface PortfolioTableProps {
 export function PortfolioTable({ currency }: PortfolioTableProps) {
   const [portfolioStocks, setPortfolioStocks] = useState<PortfolioData[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [stockToDelete, setStockToDelete] = useState<PortfolioData | null>(null)
 
   // USD to NGN conversion rate
   const USD_TO_NGN = 1650
@@ -47,28 +51,68 @@ export function PortfolioTable({ currency }: PortfolioTableProps) {
     }).format(amount)
   }
 
-  const loadPortfolioData = async () => {
+  const loadPortfolioData = async (isRefresh: boolean = false) => {
     try {
-      setIsLoading(true)
+      if (isRefresh) {
+        setIsRefreshing(true)
+      } else {
+        setIsLoading(true)
+      }
 
       // Get investments from database
-      const response = await fetch('/api/investments')
+      const response = await fetch('/api/investments', {
+        cache: 'no-store', // Ensure fresh data
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      })
       const investments: Investment[] = await response.json()
 
-      // For now, we'll use mock current prices (you can integrate real API later)
-      const mockCurrentPrices: Record<string, number> = {
-        'AAPL': 178.25,
-        'GOOGL': 140.50,
-        'MSFT': 380.00,
-        'TSLA': 248.50,
-        'AMZN': 145.75,
-        'META': 485.20,
-        'NVDA': 875.30,
-        'NFLX': 520.40,
+      // Get real-time stock prices from Alpha Vantage API
+      let currentPrices: Record<string, number> = {}
+
+      if (investments.length > 0) {
+        const symbols = [...new Set(investments.map(inv => inv.stockSymbol))] // Get unique symbols
+        const symbolsQuery = symbols.join(',')
+
+        try {
+          console.log('📊 Fetching stock prices for:', symbols)
+          const pricesResponse = await fetch(`/api/stocks/quotes?symbols=${symbolsQuery}`, {
+            cache: 'no-store',
+            headers: { 'Cache-Control': 'no-cache' }
+          })
+
+          if (pricesResponse.ok) {
+            const pricesData = await pricesResponse.json()
+            currentPrices = Object.fromEntries(
+              Object.entries(pricesData).map(([symbol, quote]: [string, any]) => [
+                symbol,
+                quote.price
+              ])
+            )
+            console.log('✅ Successfully fetched stock prices (mix of real-time and fallback data)')
+
+            // Show user-friendly message about data source
+            toast.success('Portfolio updated with latest market data', {
+              description: 'Showing mix of real-time and demo data'
+            })
+          } else {
+            console.warn('⚠️ Failed to fetch stock prices, using demo data')
+            toast.info('Using demo market data', {
+              description: 'Real-time data temporarily unavailable'
+            })
+          }
+        } catch (error) {
+          console.error('❌ Error fetching stock prices:', error)
+          toast.info('Using demo market data', {
+            description: 'Unable to connect to market data service'
+          })
+        }
       }
 
       const portfolioData: PortfolioData[] = investments.map(investment => {
-        const currentPrice = mockCurrentPrices[investment.stockSymbol] || investment.buyPrice * 1.05 // 5% gain fallback
+        // Use real-time price if available, otherwise fallback to buy price + 5%
+        const currentPrice = currentPrices[investment.stockSymbol] || investment.buyPrice * 1.05
         const currentValue = currentPrice * investment.quantity
         const totalInvested = investment.buyPrice * investment.quantity
         const gainLoss = currentValue - totalInvested
@@ -87,8 +131,10 @@ export function PortfolioTable({ currency }: PortfolioTableProps) {
       setPortfolioStocks(portfolioData)
     } catch (error) {
       console.error('Failed to load portfolio data:', error)
+      toast.error('Failed to load portfolio data')
     } finally {
       setIsLoading(false)
+      setIsRefreshing(false)
     }
   }
 
@@ -96,28 +142,72 @@ export function PortfolioTable({ currency }: PortfolioTableProps) {
     loadPortfolioData()
   }, [])
 
-  const handleRemoveStock = async (id: number) => {
+  const handleDeleteClick = (stock: PortfolioData) => {
+    setStockToDelete(stock)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!stockToDelete) return
+
     try {
-      const response = await fetch(`/api/investments/${id}`, {
+      console.log(`Attempting to delete investment with ID: ${stockToDelete.id}`)
+
+      const response = await fetch(`/api/investments/${stockToDelete.id}`, {
         method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       })
 
+      console.log(`Delete response status: ${response.status}`)
+
       if (response.ok) {
-        loadPortfolioData() // Refresh the list
+        toast.success(`${stockToDelete.stockSymbol} removed from portfolio`)
+        setStockToDelete(null) // Close the popover
+        await loadPortfolioData(true) // Refresh with refresh state
+        console.log('Data refreshed successfully')
+      } else {
+        const errorData = await response.json()
+        console.error('Delete failed:', errorData)
+        toast.error(`Failed to remove ${stockToDelete.stockSymbol}: ${errorData.error || 'Unknown error'}`)
       }
     } catch (error) {
       console.error('Failed to remove stock:', error)
+      toast.error(`Error removing ${stockToDelete.stockSymbol}. Please try again.`)
     }
+  }
+
+  const handleCancelDelete = () => {
+    setStockToDelete(null)
+  }
+
+  const handleRefresh = () => {
+    loadPortfolioData(true)
+    toast.success('Portfolio data refreshed')
   }
 
   return (
     <>
       <Card className="bg-gray-900/50 border-gray-800 backdrop-blur-sm">
         <CardHeader className="border-b border-gray-800">
-          <CardTitle className="text-white text-xl font-semibold">Your Portfolio</CardTitle>
-          <p className="text-gray-400 text-sm mt-1">
-            Track your investments and see profit/loss performance
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-white text-xl font-semibold">Your Portfolio</CardTitle>
+              <p className="text-gray-400 text-sm mt-1">
+                Track your investments and see profit/loss performance
+              </p>
+            </div>
+            <Button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              variant="outline"
+              size="sm"
+              className="border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white"
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-hidden">
@@ -199,7 +289,7 @@ export function PortfolioTable({ currency }: PortfolioTableProps) {
                             variant="ghost"
                             size="icon"
                             className="hover:bg-red-900/30 text-gray-400 hover:text-red-400"
-                            onClick={() => handleRemoveStock(stock.id)}
+                            onClick={() => handleDeleteClick(stock)}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -214,7 +304,13 @@ export function PortfolioTable({ currency }: PortfolioTableProps) {
         </CardContent>
       </Card>
 
-
+      {stockToDelete && (
+        <DeleteConfirmationPopover
+          stockSymbol={stockToDelete.stockSymbol}
+          onConfirm={handleConfirmDelete}
+          onCancel={handleCancelDelete}
+        />
+      )}
     </>
   )
 }

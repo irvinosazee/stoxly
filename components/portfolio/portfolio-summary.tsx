@@ -27,6 +27,12 @@ interface PortfolioSummaryProps {
 
 export function PortfolioSummary({ currency, onCurrencyChange }: PortfolioSummaryProps) {
     const [investments, setInvestments] = useState<Investment[]>([])
+  const [stats, setStats] = useState<PortfolioStats>({
+    totalInvested: 0,
+    totalCurrent: 0,
+    totalGainLoss: 0,
+    totalGainLossPercent: 0,
+  })
     const [isLoading, setIsLoading] = useState(true)
 
     // USD to NGN conversion rate (you can make this dynamic later)
@@ -54,6 +60,10 @@ export function PortfolioSummary({ currency, onCurrencyChange }: PortfolioSummar
             const investmentData: Investment[] = await response.json()
 
             setInvestments(investmentData)
+
+          // Calculate stats with real-time prices
+          const calculatedStats = await calculateStats(investmentData)
+          setStats(calculatedStats)
         } catch (error) {
             console.error('Failed to load portfolio data:', error)
         } finally {
@@ -65,17 +75,43 @@ export function PortfolioSummary({ currency, onCurrencyChange }: PortfolioSummar
         loadPortfolioData()
     }, [])
 
-    const calculateStats = (investments: Investment[]): PortfolioStats => {
-        // Mock current prices (you can integrate real API later)
-        const mockCurrentPrices: Record<string, number> = {
-            'AAPL': 178.25,
-            'GOOGL': 140.50,
-            'MSFT': 380.00,
-            'TSLA': 248.50,
-            'AMZN': 145.75,
-            'META': 485.20,
-            'NVDA': 875.30,
-            'NFLX': 520.40,
+  const calculateStats = async (investments: Investment[]): Promise<PortfolioStats> => {
+    if (investments.length === 0) {
+      return {
+        totalInvested: 0,
+        totalCurrent: 0,
+        totalGainLoss: 0,
+        totalGainLossPercent: 0,
+      }
+    }
+
+    // Get real-time stock prices from Alpha Vantage API
+    let currentPrices: Record<string, number> = {}
+
+    const symbols = [...new Set(investments.map(inv => inv.stockSymbol))] // Get unique symbols
+    const symbolsQuery = symbols.join(',')
+
+    try {
+      console.log('Portfolio Summary: Fetching real-time prices for:', symbols)
+      const pricesResponse = await fetch(`/api/stocks/quotes?symbols=${symbolsQuery}`, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' }
+      })
+
+      if (pricesResponse.ok) {
+        const pricesData = await pricesResponse.json()
+        currentPrices = Object.fromEntries(
+          Object.entries(pricesData).map(([symbol, quote]: [string, any]) => [
+            symbol,
+            quote.price
+          ])
+        )
+        console.log('Portfolio Summary: Successfully fetched real-time prices:', currentPrices)
+      } else {
+        console.warn('Portfolio Summary: Failed to fetch real-time prices, using fallback')
+      }
+    } catch (error) {
+      console.error('Portfolio Summary: Error fetching real-time prices:', error)
         }
 
         let totalInvested = 0
@@ -83,7 +119,8 @@ export function PortfolioSummary({ currency, onCurrencyChange }: PortfolioSummar
 
         investments.forEach(investment => {
             const invested = investment.buyPrice * investment.quantity
-            const currentPrice = mockCurrentPrices[investment.stockSymbol] || investment.buyPrice * 1.05
+          // Use real-time price if available, otherwise fallback to buy price + 5%
+          const currentPrice = currentPrices[investment.stockSymbol] || investment.buyPrice * 1.05
             const current = currentPrice * investment.quantity
 
             totalInvested += invested
@@ -125,7 +162,6 @@ export function PortfolioSummary({ currency, onCurrencyChange }: PortfolioSummar
         )
     }
 
-    const stats = calculateStats(investments)
     const isPositive = stats.totalGainLoss >= 0
 
     return (
