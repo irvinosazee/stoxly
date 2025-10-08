@@ -3,7 +3,6 @@
 import { Bell, Menu, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ThemeToggle } from "@/components/theme-toggle"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { MobileNav } from "@/components/mobile-nav"
 
@@ -43,7 +42,6 @@ export function AppHeader() {
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" />
             <span className="sr-only">Notifications</span>
           </Button>
-          <ThemeToggle />
         </div>
       </div>
     </header>

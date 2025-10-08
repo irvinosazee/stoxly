@@ -2,19 +2,13 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Briefcase, TrendingUp, BarChart3, Settings, Database } from "lucide-react"
+import { LayoutDashboard, Briefcase, TrendingUp } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Portfolio", href: "/portfolio", icon: Briefcase },
+  { name: "Home", href: "/", icon: LayoutDashboard },
   { name: "Market", href: "/market", icon: TrendingUp },
-  { name: "Insights", href: "/insights", icon: BarChart3 },
-  { name: "Settings", href: "/settings", icon: Settings },
-]
-
-const infoNavigation = [
-  { name: "Data Source", href: "/alpha-vantage-info", icon: Database },
+  { name: "Portfolio", href: "/portfolio", icon: Briefcase },
 ]
 
 export function AppSidebar() {
@@ -49,29 +43,7 @@ export function AppSidebar() {
           )
         })}
 
-        <div className="pt-6 mt-6 border-t border-gray-800">
-          <div className="px-4 mb-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Information
-          </div>
-          {infoNavigation.map((item) => {
-            const isActive = pathname === item.href
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group",
-                  isActive
-                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg scale-105"
-                    : "text-gray-400 hover:bg-gray-800/50 hover:text-white hover:scale-102",
-                )}
-              >
-                <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-gray-500 group-hover:text-white")} />
-                {item.name}
-              </Link>
-            )
-          })}
-        </div>
+
       </nav>
     </aside>
   )

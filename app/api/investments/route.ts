@@ -25,9 +25,21 @@ export async function POST(request: NextRequest) {
         const body = await request.json()
         const { stockSymbol, stockName, buyPrice, quantity } = body
 
-        if (!stockSymbol || !stockName || !buyPrice || !quantity) {
+        // Validate required fields
+        if (!stockSymbol || !stockName || buyPrice === undefined || quantity === undefined) {
             return NextResponse.json(
-                { error: 'Missing required fields' },
+                { error: 'Missing required fields: stockSymbol, stockName, buyPrice, quantity' },
+                { status: 400 }
+            )
+        }
+
+        // Validate numeric values
+        const numericBuyPrice = parseFloat(buyPrice)
+        const numericQuantity = parseFloat(quantity)
+
+        if (isNaN(numericBuyPrice) || isNaN(numericQuantity) || numericBuyPrice <= 0 || numericQuantity <= 0) {
+            return NextResponse.json(
+                { error: 'Buy price and quantity must be positive numbers' },
                 { status: 400 }
             )
         }
@@ -36,8 +48,8 @@ export async function POST(request: NextRequest) {
             data: {
                 stockSymbol,
                 stockName,
-                buyPrice,
-                quantity,
+                buyPrice: numericBuyPrice,
+                quantity: numericQuantity,
             },
         })
 

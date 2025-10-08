@@ -1,7 +1,6 @@
 import type React from "react"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "sonner"
 
 const geistSans = Geist({
@@ -27,7 +26,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
       <body className="font-sans bg-gray-950 text-white min-h-screen">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           {children}
           <Toaster
             position="top-right"
@@ -41,8 +39,7 @@ export default function RootLayout({
                 cancelButton: "group-[.toast]:bg-gray-700 group-[.toast]:text-gray-300",
               },
             }}
-          />
-        </ThemeProvider>
+        />
       </body>
     </html>
   )

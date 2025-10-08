@@ -76,7 +76,7 @@ export function StockDetailDialog({ stockId, open, onOpenChange }: StockDetailDi
             </div>
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">52W High</p>
-              <p className="text-lg font-semibold">₦925.40</p>
+              <p className="text-lg font-semibold">$185.20</p>
             </div>
           </div>
 
@@ -90,11 +90,10 @@ export function StockDetailDialog({ stockId, open, onOpenChange }: StockDetailDi
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
+        <DialogFooter >
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button>Add to Portfolio</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
